@@ -1,0 +1,3749 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BranchWire Gateway API",
+    "version": "0.3.0",
+    "description": "Stateless MCP (2026-07-28) dry-run proxy and transactional branch management API."
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Gateway API key presented as Authorization: Bearer <key>"
+      },
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Gateway API key presented via x-api-key header"
+      }
+    },
+    "schemas": {
+      "HealthzResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "service": {
+            "type": "string"
+          },
+          "era": {
+            "type": "string"
+          },
+          "demoMode": {
+            "type": "boolean"
+          },
+          "upstreams": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": ["ok", "service", "era", "demoMode", "upstreams"]
+      },
+      "ReadyzResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "service": {
+            "type": "string"
+          },
+          "instanceId": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "storage": {
+                "type": "boolean"
+              },
+              "encryptionKeyring": {
+                "type": "boolean"
+              },
+              "zdrSigner": {
+                "type": "boolean"
+              },
+              "clusterBus": {
+                "type": "boolean"
+              }
+            },
+            "required": ["storage", "encryptionKeyring", "zdrSigner", "clusterBus"]
+          }
+        },
+        "required": ["ok", "service", "instanceId", "checks"]
+      },
+      "ReadyzNotReadyResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["BW_GATEWAY_NOT_READY"]
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "checks": {
+                    "type": "object",
+                    "properties": {
+                      "storage": {
+                        "type": "boolean"
+                      },
+                      "encryptionKeyring": {
+                        "type": "boolean"
+                      },
+                      "zdrSigner": {
+                        "type": "boolean"
+                      },
+                      "clusterBus": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": ["storage", "encryptionKeyring", "zdrSigner", "clusterBus"]
+                  }
+                },
+                "required": ["checks"]
+              }
+            },
+            "required": ["code", "message", "details"]
+          }
+        },
+        "required": ["ok", "error"]
+      },
+      "ZdrPublicKeySet": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "publicKeyId": {
+                  "type": "string"
+                },
+                "algorithm": {
+                  "type": "string",
+                  "enum": ["Ed25519"]
+                },
+                "publicKeyPem": {
+                  "type": "string"
+                },
+                "publicKeyBase64Url": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "integer"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "publicKeyId",
+                "algorithm",
+                "publicKeyPem",
+                "publicKeyBase64Url",
+                "createdAt",
+                "active"
+              ]
+            }
+          }
+        },
+        "required": ["keys"]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "required": ["code", "message"]
+          }
+        },
+        "required": ["error"]
+      },
+      "Branch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": ["string", "null"]
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["shadow", "commit"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["open", "sealed", "committing", "discarded", "committed", "failed"]
+          },
+          "retentionMode": {
+            "type": "string",
+            "enum": ["standard", "ephemeral"]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "parentId",
+          "mode",
+          "status",
+          "retentionMode",
+          "metadata",
+          "createdAt",
+          "updatedAt",
+          "expiresAt"
+        ]
+      },
+      "CreateBranchRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["shadow", "commit"]
+          },
+          "retentionMode": {
+            "type": "string",
+            "enum": ["standard", "ephemeral"]
+          },
+          "ttlMs": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "ForkBranchRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "ttlMs": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "ZdrReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "planHash": {
+            "type": "string"
+          },
+          "retentionMode": {
+            "type": "string",
+            "enum": ["standard", "ephemeral"]
+          },
+          "stepCount": {
+            "type": "integer"
+          },
+          "finalStatus": {
+            "type": "string"
+          },
+          "decisionModelProvider": {
+            "type": ["string", "null"]
+          },
+          "decisionModelZdrCompliant": {
+            "type": ["boolean", "null"]
+          },
+          "dekKeyId": {
+            "type": "string"
+          },
+          "cryptoShredded": {
+            "type": "boolean"
+          },
+          "ciphertextRowsDeleted": {
+            "type": "boolean"
+          },
+          "purgedAt": {
+            "type": "integer"
+          },
+          "memoryPurgeConfirmed": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "signatureAlgorithm": {
+            "type": "string",
+            "enum": ["Ed25519"]
+          },
+          "publicKeyId": {
+            "type": "string"
+          },
+          "signaturePayload": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "branchId",
+          "planHash",
+          "retentionMode",
+          "stepCount",
+          "finalStatus",
+          "decisionModelProvider",
+          "decisionModelZdrCompliant",
+          "dekKeyId",
+          "cryptoShredded",
+          "ciphertextRowsDeleted",
+          "purgedAt",
+          "memoryPurgeConfirmed",
+          "createdAt",
+          "signatureAlgorithm",
+          "publicKeyId",
+          "signaturePayload",
+          "signature"
+        ]
+      },
+      "BranchInspect": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/Branch"
+          },
+          "ledger": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "overlay": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "snapshots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": ["branch", "ledger", "overlay", "snapshots"]
+      },
+      "BranchPlanDiff": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "sealed": {
+            "type": "boolean"
+          },
+          "newlySealed": {
+            "type": "boolean"
+          },
+          "branch": {
+            "$ref": "#/components/schemas/Branch"
+          },
+          "dag": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "diff": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "markdown": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "planId",
+          "branchId",
+          "version",
+          "hash",
+          "createdAt",
+          "sealed",
+          "newlySealed",
+          "branch",
+          "dag",
+          "diff",
+          "steps",
+          "markdown"
+        ]
+      },
+      "CommitBranchResponse": {
+        "type": "object",
+        "properties": {
+          "committed": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["running", "committed", "compensating", "compensated", "stuck"]
+          },
+          "run": {
+            "$ref": "#/components/schemas/SagaRun"
+          },
+          "branch": {
+            "$ref": "#/components/schemas/Branch"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SagaStepEvent"
+            }
+          },
+          "report": {
+            "type": ["object", "null"],
+            "additionalProperties": {}
+          }
+        },
+        "required": ["committed", "status", "run", "branch", "events", "report"]
+      },
+      "SagaRun": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["running", "committed", "compensating", "compensated", "stuck"]
+          },
+          "startedAt": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "integer"
+          },
+          "report": {
+            "type": ["object", "null"],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "planId",
+          "branchId",
+          "status",
+          "startedAt",
+          "updatedAt",
+          "report"
+        ]
+      },
+      "SagaStepEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "stepId": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "started",
+              "succeeded",
+              "failed",
+              "compensation_started",
+              "compensated",
+              "compensation_failed"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "realId": {
+            "type": ["string", "null"]
+          },
+          "error": {},
+          "createdAt": {
+            "type": "integer"
+          }
+        },
+        "required": ["runId", "stepId", "phase", "idempotencyKey", "realId", "createdAt"]
+      },
+      "CommitBranchRequest": {
+        "type": "object",
+        "properties": {
+          "approvalToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "SelectDecisionsResponse": {
+        "type": "object",
+        "properties": {
+          "winnerPlanId": {
+            "type": "string"
+          },
+          "winnerBranchId": {
+            "type": "string"
+          },
+          "winnerPlanHash": {
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionRecord"
+          },
+          "approvalToken": {
+            "type": "string"
+          },
+          "discardedPlanIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "discardedBranchIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pendingDiscardBranchIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evaluations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "winnerPlanId",
+          "winnerBranchId",
+          "winnerPlanHash",
+          "decision",
+          "discardedPlanIds",
+          "discardedBranchIds",
+          "evaluations",
+          "reason"
+        ]
+      },
+      "DecisionRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "planHash": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["approved", "rejected", "needs_human"]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["policy_gate", "model", "human", "best_of_n"]
+          },
+          "policyResults": {},
+          "riskFlags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pendingDiscardBranchIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decisionModelProvider": {
+            "type": ["string", "null"]
+          },
+          "decisionModelZdrCompliant": {
+            "type": ["boolean", "null"]
+          },
+          "modelScore": {
+            "type": ["number", "null"]
+          },
+          "reason": {
+            "type": ["string", "null"]
+          },
+          "actor": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "planId",
+          "planHash",
+          "verdict",
+          "source",
+          "modelScore",
+          "reason",
+          "actor",
+          "createdAt"
+        ]
+      },
+      "SelectDecisionsRequest": {
+        "type": "object",
+        "properties": {
+          "planIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "originalRequest": {
+            "type": "string"
+          },
+          "onBehalfOf": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": ["planIds"]
+      },
+      "EvaluatePlanResponse": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/DecisionRecord"
+          },
+          "approvalToken": {
+            "type": "string"
+          },
+          "evaluation": {
+            "type": "object",
+            "properties": {
+              "planId": {
+                "type": "string"
+              },
+              "branchId": {
+                "type": "string"
+              },
+              "planHash": {
+                "type": "string"
+              },
+              "verdict": {
+                "type": "string",
+                "enum": ["approved", "rejected", "needs_human"]
+              },
+              "policyResults": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PolicyRuleResult"
+                }
+              },
+              "vetoedByRules": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "humanRequiredByRules": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "modelEvaluation": {
+                "type": ["object", "null"],
+                "additionalProperties": {}
+              },
+              "modelSkippedDueToVeto": {
+                "type": "boolean"
+              },
+              "modelScore": {
+                "type": ["number", "null"]
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "planId",
+              "branchId",
+              "planHash",
+              "verdict",
+              "policyResults",
+              "vetoedByRules",
+              "humanRequiredByRules",
+              "modelEvaluation",
+              "modelSkippedDueToVeto",
+              "modelScore",
+              "reason"
+            ]
+          }
+        },
+        "required": ["decision", "evaluation"]
+      },
+      "PolicyRuleResult": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "ruleName": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["pass", "veto", "require_human"]
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": ["ruleId", "ruleName", "outcome", "message"]
+      },
+      "EvaluatePlanRequest": {
+        "type": "object",
+        "properties": {
+          "originalRequest": {
+            "type": "string"
+          },
+          "onBehalfOf": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "ApprovePlanResponse": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/DecisionRecord"
+          },
+          "approvalToken": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "planHash": {
+            "type": "string"
+          },
+          "policyResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PolicyRuleResult"
+            }
+          }
+        },
+        "required": ["decision", "approvalToken", "planId", "branchId", "planHash", "policyResults"]
+      },
+      "ApprovePlanRequest": {
+        "type": "object",
+        "properties": {
+          "expectedPlanHash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "onBehalfOf": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": ["expectedPlanHash"]
+      },
+      "RejectPlanResponse": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/DecisionRecord"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "planHash": {
+            "type": "string"
+          },
+          "branchStatus": {
+            "type": "string",
+            "enum": ["open", "sealed", "committing", "discarded", "committed", "failed"]
+          }
+        },
+        "required": ["decision", "planId", "branchId", "planHash", "branchStatus"]
+      },
+      "RejectPlanRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "expectedPlanHash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "discardBranch": {
+            "type": "boolean"
+          },
+          "onBehalfOf": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "PlanDecisionAudit": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "planHash": {
+            "type": "string"
+          },
+          "latest": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DecisionRecord"
+              },
+              {
+                "type": ["object", "null"]
+              }
+            ]
+          },
+          "approvalValid": {
+            "type": "boolean"
+          },
+          "invalidationReason": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecisionRecord"
+            }
+          }
+        },
+        "required": ["planId", "branchId", "planHash", "latest", "approvalValid", "history"]
+      },
+      "ListManifestPresetsResponse": {
+        "type": "object",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManifestPresetSummary"
+            }
+          }
+        },
+        "required": ["presets"]
+      },
+      "ManifestPresetSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["revenue", "operations", "engineering"]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "officialPackageOrUrl": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "toolCount": {
+            "type": "integer"
+          },
+          "effectCounts": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "integer"
+              },
+              "write_compensatable": {
+                "type": "integer"
+              },
+              "write_irreversible": {
+                "type": "integer"
+              },
+              "branch_native": {
+                "type": "integer"
+              }
+            },
+            "required": ["read", "write_compensatable", "write_irreversible", "branch_native"]
+          },
+          "toolNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "vendor",
+          "version",
+          "category",
+          "displayName",
+          "officialPackageOrUrl",
+          "description",
+          "toolCount",
+          "effectCounts",
+          "toolNames"
+        ]
+      },
+      "TenantUpstreamSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "serverId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "hasAuthHeaders": {
+            "type": "boolean"
+          },
+          "headerNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "keyVersion": {
+            "type": "integer"
+          },
+          "allowPrivateNetwork": {
+            "type": "boolean"
+          },
+          "isSandbox": {
+            "type": "boolean"
+          },
+          "manifestPreset": {
+            "type": ["string", "null"]
+          },
+          "hasManifestOverlay": {
+            "type": "boolean"
+          },
+          "overlayToolCount": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "serverId",
+          "url",
+          "hasAuthHeaders",
+          "headerNames",
+          "keyVersion",
+          "allowPrivateNetwork",
+          "isSandbox",
+          "manifestPreset",
+          "hasManifestOverlay",
+          "overlayToolCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "RegisterUpstreamRequest": {
+        "type": "object",
+        "properties": {
+          "serverId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "allowPrivateNetwork": {
+            "type": "boolean"
+          },
+          "isSandbox": {
+            "type": "boolean"
+          },
+          "manifestPreset": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "manifestOverlay": {
+            "$ref": "#/components/schemas/ManifestOverlayConfig"
+          }
+        },
+        "required": ["serverId", "url"],
+        "additionalProperties": false
+      },
+      "ManifestOverlayConfig": {
+        "type": ["object", "null"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "tools": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "default": {}
+          }
+        },
+        "additionalProperties": false
+      },
+      "ListUpstreamsResponse": {
+        "type": "object",
+        "properties": {
+          "upstreams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantUpstreamSummary"
+            }
+          }
+        },
+        "required": ["upstreams"]
+      },
+      "UpdateUpstreamRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "allowPrivateNetwork": {
+            "type": "boolean"
+          },
+          "isSandbox": {
+            "type": "boolean"
+          },
+          "manifestPreset": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "manifestOverlay": {
+            "$ref": "#/components/schemas/ManifestOverlayConfig"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteUpstreamResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "serverId": {
+            "type": "string"
+          }
+        },
+        "required": ["deleted", "serverId"]
+      },
+      "TestUpstreamResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "serverId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "latencyMs": {
+            "type": "integer"
+          },
+          "toolCount": {
+            "type": "integer"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "effectiveEffect": {
+                  "type": "string",
+                  "enum": ["read", "write_compensatable", "write_irreversible", "branch_native"]
+                },
+                "blockedInShadow": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "explicit_config",
+                    "explicit_upstream",
+                    "inferred_readonly",
+                    "fail_closed_default"
+                  ]
+                }
+              },
+              "required": ["name", "effectiveEffect", "blockedInShadow", "source"]
+            }
+          }
+        },
+        "required": ["ok", "tenantId", "serverId", "url", "latencyMs", "toolCount", "tools"]
+      },
+      "CreatedWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "webhook": {
+            "$ref": "#/components/schemas/TenantWebhookSummary"
+          },
+          "signingSecret": {
+            "type": "string"
+          }
+        },
+        "required": ["webhook", "signingSecret"]
+      },
+      "TenantWebhookSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["generic_hmac", "slack_blocks"]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["branch.needs_human", "saga.finalized", "saga.stuck"]
+            }
+          },
+          "allowPrivateNetwork": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "name",
+          "url",
+          "format",
+          "events",
+          "allowPrivateNetwork",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateWebhookRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["generic_hmac", "slack_blocks"],
+            "default": "generic_hmac"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["branch.needs_human", "saga.finalized", "saga.stuck"]
+            },
+            "minItems": 1
+          },
+          "secret": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 256
+          },
+          "allowPrivateNetwork": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "url"],
+        "additionalProperties": false
+      },
+      "ListWebhooksResponse": {
+        "type": "object",
+        "properties": {
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantWebhookSummary"
+            }
+          }
+        },
+        "required": ["webhooks"]
+      },
+      "DeleteWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["deleted", "id"]
+      },
+      "TestWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "webhookId": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["generic_hmac", "slack_blocks"]
+          },
+          "statusCode": {
+            "type": ["integer", "null"]
+          },
+          "latencyMs": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["ok", "webhookId", "format", "statusCode", "latencyMs"]
+      },
+      "TenantSignupResponse": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "tier": {
+                "type": "string",
+                "enum": ["free", "pro", "enterprise"]
+              },
+              "suspended": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "integer"
+              },
+              "updatedAt": {
+                "type": "integer"
+              }
+            },
+            "required": ["id", "name", "tier", "suspended", "createdAt", "updatedAt"]
+          },
+          "quotas": {
+            "type": "object",
+            "properties": {
+              "tenantId": {
+                "type": "string"
+              },
+              "maxBranchesPerDay": {
+                "type": "integer"
+              },
+              "maxUpstreams": {
+                "type": "integer"
+              },
+              "maxShadowEntriesPerBranch": {
+                "type": "integer"
+              },
+              "maxConcurrentSagas": {
+                "type": "integer"
+              },
+              "updatedAt": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tenantId",
+              "maxBranchesPerDay",
+              "maxUpstreams",
+              "maxShadowEntriesPerBranch",
+              "maxConcurrentSagas",
+              "updatedAt"
+            ]
+          },
+          "operatorKey": {
+            "$ref": "#/components/schemas/CreatedTenantApiKey"
+          },
+          "agentKey": {
+            "$ref": "#/components/schemas/CreatedTenantApiKey"
+          },
+          "sandboxUpstreams": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "serverId": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "isSandbox": {
+                  "type": "boolean",
+                  "enum": [true]
+                }
+              },
+              "required": ["serverId", "url", "isSandbox"]
+            }
+          }
+        },
+        "required": ["tenant", "quotas", "operatorKey", "agentKey", "sandboxUpstreams"]
+      },
+      "CreatedTenantApiKey": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TenantApiKeySummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": ["key"]
+          }
+        ]
+      },
+      "TenantApiKeySummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "lastUsedAt": {
+            "type": ["integer", "null"]
+          },
+          "expiresAt": {
+            "type": ["integer", "null"]
+          },
+          "revokedAt": {
+            "type": ["integer", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "name",
+          "keyPrefix",
+          "scopes",
+          "createdAt",
+          "lastUsedAt",
+          "expiresAt",
+          "revokedAt"
+        ]
+      },
+      "TenantSignupRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "CreateApiKeyRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "expiresAt": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "ListApiKeysResponse": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantApiKeySummary"
+            }
+          }
+        },
+        "required": ["keys"]
+      },
+      "RevokeApiKeyResponse": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "id": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": "integer"
+          }
+        },
+        "required": ["revoked", "id", "revokedAt"]
+      },
+      "TenantUsageResponse": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["free", "pro", "enterprise"]
+          },
+          "dayUtc": {
+            "type": "string"
+          },
+          "quotas": {
+            "type": "object",
+            "properties": {
+              "maxBranchesPerDay": {
+                "type": "integer"
+              },
+              "maxUpstreams": {
+                "type": "integer"
+              },
+              "maxShadowEntriesPerBranch": {
+                "type": "integer"
+              },
+              "maxConcurrentSagas": {
+                "type": "integer"
+              },
+              "rateLimitPerSec": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "maxBranchesPerDay",
+              "maxUpstreams",
+              "maxShadowEntriesPerBranch",
+              "maxConcurrentSagas",
+              "rateLimitPerSec"
+            ]
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "branchesToday": {
+                "type": "integer"
+              },
+              "upstreamsCount": {
+                "type": "integer"
+              },
+              "activeSagasCount": {
+                "type": "integer"
+              }
+            },
+            "required": ["branchesToday", "upstreamsCount", "activeSagasCount"]
+          }
+        },
+        "required": ["tenantId", "tier", "dayUtc", "quotas", "usage"]
+      },
+      "McpJsonRpcResponse": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "enum": ["2.0"]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {},
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "integer"
+              },
+              "message": {
+                "type": "string"
+              },
+              "data": {}
+            },
+            "required": ["code", "message"]
+          }
+        },
+        "required": ["jsonrpc"]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Liveness check reporting gateway uptime and upstream circuit breaker states",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Gateway process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthzResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Production readiness probe checking storage connectivity, AES-256-GCM keyring, Ed25519 ZDR signer, and cluster bus",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Gateway is ready to serve production traffic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyzResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Gateway readiness checks failed (BW_GATEWAY_NOT_READY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyzNotReadyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/dryrail-zdr-keys.json": {
+      "get": {
+        "tags": ["Zero-Retention"],
+        "summary": "Public Ed25519 verification key set for offline ZdrReceipt signature validation",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active and historical Ed25519 public keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZdrPublicKeySet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/simulate-step3-failure": {
+      "post": {
+        "tags": ["Operations"],
+        "summary": "Arm deterministic step-3 card_declined fault on sandbox payments fixture (demo mode only)",
+        "responses": {
+          "200": {
+            "description": "Fault injection armed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "armed": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["ok", "armed", "mode", "tool"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Demo mode is disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches": {
+      "post": {
+        "tags": ["Branches"],
+        "summary": "Create a new speculative branch",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBranchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created branch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Branch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Branches"],
+        "summary": "List branches",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["open", "sealed", "committing", "discarded", "committed", "failed"]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "parentId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "branches": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Branch"
+                      }
+                    }
+                  },
+                  "required": ["branches"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}": {
+      "get": {
+        "tags": ["Branches"],
+        "summary": "Retrieve a branch by ID",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Branch"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Branches"],
+        "summary": "Discard a branch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch discarded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Branch"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch cannot be discarded in its current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}/fork": {
+      "post": {
+        "tags": ["Branches"],
+        "summary": "Fork an existing open or sealed branch atomically",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForkBranchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Forked child branch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Branch"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Parent branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch cannot be forked in its current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}/zdr-receipt": {
+      "get": {
+        "tags": ["Branches"],
+        "summary": "Retrieve cryptographic Zero-Retention (ZDR) purge receipt for an ephemeral branch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payload-free ZDR purge receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZdrReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ZDR receipt or branch not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}/inspect": {
+      "get": {
+        "tags": ["Branches"],
+        "summary": "Inspect branch ledger entries, overlay entities, and read snapshots",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch inspection snapshot (ledger, overlay, read snapshots)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchInspect"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}/diff": {
+      "get": {
+        "tags": ["Branches"],
+        "summary": "Compute read-only DAG and Transactional Plan Diff preview (or return persisted sealed plan)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["json", "markdown"]
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "required": false,
+            "name": "seal",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compiled DAG and Transactional Plan Diff (JSON or Markdown)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchPlanDiff"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing required scope when requesting deprecated ?seal=true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch status cannot be compiled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Branch expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DAG compilation rejected (cycle, unresolved $ref, or non-terminal irreversible write)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}/seal": {
+      "post": {
+        "tags": ["Branches"],
+        "summary": "Compile DAG, generate Transactional Plan Diff, and atomically seal an open branch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["json", "markdown"]
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compiled and sealed Plan Diff (idempotent on already-sealed branches)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchPlanDiff"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch status cannot be sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Branch expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DAG compilation rejected (cycle, unresolved $ref, or non-terminal irreversible write)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}/commit": {
+      "post": {
+        "tags": ["Branches"],
+        "summary": "Execute an approved sealed branch via durable Saga with live pre-flight drift checks and automatic reverse compensation",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitBranchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saga execution completed (status committed, compensated after rollback, or stuck requiring intervention)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitBranchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (missing branches:commit scope)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch, compiled plan, or approval decision not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Upstream pre-flight drift detected (BW_DRIFT_DETECTED), hash mismatch, or concurrent commit conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing/invalid/expired approvalToken or plan vetoed by current policy rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Branches"],
+        "summary": "Retrieve the Saga execution status, WAL step events, and commit report for a branch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted Saga run state and step WAL events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitBranchResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Branch or Saga run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/decisions/select": {
+      "post": {
+        "tags": ["Decisions"],
+        "summary": "Best-of-N selection across compiled plans; discards losing branches",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectDecisionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Winning plan selected and losing branches transitioned to discarded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectDecisionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid selection request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "One or more plans not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Candidate branch is not sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "All candidate plans vetoed by deterministic policy rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/evaluate": {
+      "post": {
+        "tags": ["Decisions"],
+        "summary": "Evaluate a sealed plan with deterministic policy rules and optional Decision Model",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluatePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evaluation completed and decision recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluatePlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch is not sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/approve": {
+      "post": {
+        "tags": ["Decisions"],
+        "summary": "Human-in-the-loop approval for a sealed plan bound to plan.hash",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan approved and hash-bound approval token issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovePlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Client lacks plans:approve scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch not sealed or plan.hash mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Plan vetoed by hard deterministic policy rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/reject": {
+      "post": {
+        "tags": ["Decisions"],
+        "summary": "Human-in-the-loop rejection for a sealed plan",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan rejected and audit decision recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectPlanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Client lacks plans:approve scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch not sealed or plan.hash mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{id}/decisions": {
+      "get": {
+        "tags": ["Decisions"],
+        "summary": "Retrieve full decision audit trail and approval validity for a plan",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan decision audit log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDecisionAudit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/manifest-presets": {
+      "get": {
+        "tags": ["Upstreams"],
+        "summary": "List verified built-in x-dryrail manifest presets",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Built-in x-dryrail manifest presets catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListManifestPresetsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/upstreams": {
+      "post": {
+        "tags": ["Upstreams"],
+        "summary": "Register or update an encrypted dynamic MCP upstream for the authenticated tenant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterUpstreamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Upstream updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantUpstreamSummary"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Upstream created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantUpstreamSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid serverId, URL, or header format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SSRF policy violation or missing scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Upstreams"],
+        "summary": "List dynamic MCP upstreams for the authenticated tenant (secret headers redacted)",
+        "responses": {
+          "200": {
+            "description": "Configured dynamic upstreams metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListUpstreamsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/upstreams/{serverId}": {
+      "patch": {
+        "tags": ["Upstreams"],
+        "summary": "Update a dynamic MCP upstream URL, encrypted credentials, or security settings",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "serverId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUpstreamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Upstream updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantUpstreamSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid update payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SSRF policy violation or missing scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Upstreams"],
+        "summary": "Delete a tenant dynamic MCP upstream",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "serverId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Upstream deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUpstreamResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/upstreams/{serverId}/test": {
+      "post": {
+        "tags": ["Upstreams"],
+        "summary": "Run live SSRF-safe connectivity and tools/list manifest verification for an upstream",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "serverId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live upstream connectivity and catalog verification summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestUpstreamResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SSRF policy violation or missing scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream connectivity failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Register an outgoing approval or Saga notification webhook (HMAC-SHA256 or Slack Block Kit)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Webhook created (returns signingSecret once)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedWebhookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid webhook configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SSRF policy violation or missing scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Webhooks"],
+        "summary": "List registered outgoing webhooks for the authenticated tenant (signing secrets redacted)",
+        "responses": {
+          "200": {
+            "description": "Configured tenant webhooks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWebhooksResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/{id}": {
+      "delete": {
+        "tags": ["Webhooks"],
+        "summary": "Delete a tenant outgoing webhook",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Webhook deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteWebhookResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Webhook not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/{id}/test": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Send a signed test notification to a registered tenant webhook",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test webhook delivery outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestWebhookResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SSRF policy violation or missing scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Webhook not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/signup": {
+      "post": {
+        "tags": ["ControlPlane"],
+        "summary": "Self-service tenant signup: creates Free tenant, initial operator/agent keys, quotas, and isolated sandbox upstreams",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantSignupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tenant provisioned with initial API keys returned once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSignupResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid signup payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signup disabled or missing/invalid signup secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Signup rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/keys": {
+      "post": {
+        "tags": ["ControlPlane"],
+        "summary": "Mint a new scoped API key for the authenticated tenant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "API key created (plaintext secret returned once)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedTenantApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid key name, scopes, or expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope escalation or missing keys:write scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["ControlPlane"],
+        "summary": "List API keys for the authenticated tenant (hashes and secrets redacted)",
+        "responses": {
+          "200": {
+            "description": "Tenant API key metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListApiKeysResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/keys/{id}": {
+      "delete": {
+        "tags": ["ControlPlane"],
+        "summary": "Revoke an API key for the authenticated tenant and invalidate auth cache immediately",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeApiKeyResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API key not found for tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "tags": ["ControlPlane"],
+        "summary": "Retrieve tier quotas and current resource consumption for the authenticated tenant",
+        "responses": {
+          "200": {
+            "description": "Tenant tier quotas and usage snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantUsageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "tags": ["MCP"],
+        "summary": "Stateless MCP (2026-07-28) JSON-RPC endpoint across aggregated tenant upstreams",
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 MCP response (application/json or text/event-stream)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpJsonRpcResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed MCP envelope, unsupported mode, or branch header mismatch (BW_GATEWAY_BAD_REQUEST / BW_BRANCH_HEADER_MISMATCH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (missing mcp:call scope or passthrough disabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server or branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp/{server}": {
+      "post": {
+        "tags": ["MCP"],
+        "summary": "Stateless MCP (2026-07-28) JSON-RPC endpoint targeting a specific upstream server",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "server",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 MCP response (application/json or text/event-stream)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpJsonRpcResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed MCP envelope, unsupported mode, or branch header mismatch (BW_GATEWAY_BAD_REQUEST / BW_BRANCH_HEADER_MISMATCH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (missing mcp:call scope or passthrough disabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server or branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{branchId}/mcp": {
+      "post": {
+        "tags": ["MCP"],
+        "summary": "Branch-scoped Stateless MCP endpoint (compatible with Cursor, Claude Desktop, and Windsurf without custom headers)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 MCP response (application/json or text/event-stream)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpJsonRpcResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed MCP envelope, unsupported mode, or branch header mismatch (BW_GATEWAY_BAD_REQUEST / BW_BRANCH_HEADER_MISMATCH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (missing mcp:call scope or passthrough disabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server or branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{branchId}/mcp/{server}": {
+      "post": {
+        "tags": ["MCP"],
+        "summary": "Branch-scoped Stateless MCP endpoint targeting a specific upstream server",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "server",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 MCP response (application/json or text/event-stream)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpJsonRpcResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed MCP envelope, unsupported mode, or branch header mismatch (BW_GATEWAY_BAD_REQUEST / BW_BRANCH_HEADER_MISMATCH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (missing mcp:call scope or passthrough disabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upstream server or branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

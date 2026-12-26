@@ -1,0 +1,83 @@
+{
+  "presetId": "zendesk-v1",
+  "source": "reminia/zendesk-mcp-server",
+  "tools": [
+    {
+      "name": "get_ticket",
+      "description": "Retrieve a Zendesk support ticket by ticket_id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "ticket_id": { "type": "integer" } },
+        "required": ["ticket_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "integer" }, "status": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get_ticket_comments",
+      "description": "Retrieve all public and internal comments for a Zendesk ticket.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "ticket_id": { "type": "integer" } },
+        "required": ["ticket_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "search",
+      "description": "Search Zendesk tickets, users, and organizations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "query": { "type": "string" } },
+        "required": ["query"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new Zendesk support ticket.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "description": { "type": "string" },
+          "priority": { "type": "string" },
+          "status": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["subject", "description"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "integer" }, "subject": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "update_ticket",
+      "description": "Update properties or append a comment on an existing Zendesk ticket.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "integer" },
+          "subject": { "type": "string" },
+          "status": { "type": "string" },
+          "priority": { "type": "string" },
+          "comment": { "type": "string" }
+        },
+        "required": ["ticket_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    }
+  ]
+}

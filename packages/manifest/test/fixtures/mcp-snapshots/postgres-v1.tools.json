@@ -1,0 +1,108 @@
+{
+  "presetId": "postgres-v1",
+  "source": "crystaldba/postgres-mcp",
+  "tools": [
+    {
+      "name": "list_schemas",
+      "description": "List all schemas in the PostgreSQL database.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "list_objects",
+      "description": "List tables, views, sequences, or extensions in a PostgreSQL schema.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "schema_name": { "type": "string" },
+          "object_type": { "type": "string" }
+        },
+        "required": ["schema_name"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get_object_details",
+      "description": "Get columns, constraints, and indexes for a PostgreSQL object.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "schema_name": { "type": "string" },
+          "object_name": { "type": "string" },
+          "object_type": { "type": "string" }
+        },
+        "required": ["schema_name", "object_name"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get_top_queries",
+      "description": "Retrieve slow or resource-intensive queries from pg_stat_statements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "sort_by": { "type": "string" }, "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "analyze_db_health",
+      "description": "Run PostgreSQL health checks across buffer cache, bloat, indexes, and replication.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "health_type": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "analyze_query_indexes",
+      "description": "Recommend optimal indexes for up to 10 SQL queries.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "queries": { "type": "array", "items": { "type": "string" } } },
+        "required": ["queries"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "analyze_workload_indexes",
+      "description": "Analyze pg_stat_statements workload and recommend indexes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "max_index_size_mb": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "explain_query",
+      "description": "Explain execution plan for a SQL query (ANALYZE may execute mutating queries in unrestricted mode).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" },
+          "analyze": { "type": "boolean" },
+          "hypothetical_indexes": { "type": "array" }
+        },
+        "required": ["sql"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "execute_sql",
+      "description": "Execute an arbitrary SQL statement against PostgreSQL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } },
+        "required": ["sql"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    }
+  ]
+}

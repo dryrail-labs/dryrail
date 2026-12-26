@@ -1,0 +1,122 @@
+{
+  "presetId": "jira-v1",
+  "source": "sooperset/mcp-atlassian",
+  "tools": [
+    {
+      "name": "jira_get_issue",
+      "description": "Get details of a specific Jira issue by issue_key.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "issue_key": { "type": "string" } },
+        "required": ["issue_key"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "summary": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "jira_search",
+      "description": "Search Jira issues using JQL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "jql": { "type": "string" }, "limit": { "type": "integer" } },
+        "required": ["jql"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "jira_get_project_issues",
+      "description": "List all issues belonging to a Jira project.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "project_key": { "type": "string" }, "limit": { "type": "integer" } },
+        "required": ["project_key"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "jira_create_issue",
+      "description": "Create a new Jira issue in a project.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_key": { "type": "string" },
+          "summary": { "type": "string" },
+          "issue_type": { "type": "string" },
+          "description": { "type": "string" },
+          "additional_fields": { "type": "object" }
+        },
+        "required": ["project_key", "summary", "issue_type"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "id": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "jira_update_issue",
+      "description": "Update fields on an existing Jira issue.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_key": { "type": "string" },
+          "fields": { "type": "object" },
+          "additional_fields": { "type": "object" }
+        },
+        "required": ["issue_key", "fields"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "jira_transition_issue",
+      "description": "Transition a Jira issue to another workflow state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_key": { "type": "string" },
+          "transition_id": { "type": "string" },
+          "comment": { "type": "string" },
+          "fields": { "type": "object" }
+        },
+        "required": ["issue_key", "transition_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "jira_add_comment",
+      "description": "Add a comment to an existing Jira issue.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_key": { "type": "string" },
+          "comment": { "type": "string" }
+        },
+        "required": ["issue_key", "comment"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "jira_delete_issue",
+      "description": "Delete an existing Jira issue by issue_key.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "issue_key": { "type": "string" } },
+        "required": ["issue_key"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    }
+  ]
+}

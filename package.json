@@ -1,0 +1,27 @@
+{
+  "name": "dryrail",
+  "version": "0.3.0",
+  "private": true,
+  "description": "DryRail Open Layer: Rust wrap/replay CLI, x-dryrail manifest standard, TypeScript SDK, and MCP reference fixtures",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "build": "turbo run build",
+    "clean": "turbo run clean && rm -rf node_modules/.cache",
+    "bench:sdk": "node bench/sdk-bench.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/node": "26.6.6",
+    "tsdown": "0.23.7",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

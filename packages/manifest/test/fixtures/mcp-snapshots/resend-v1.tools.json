@@ -1,0 +1,107 @@
+{
+  "presetId": "resend-v1",
+  "source": "resend/resend-mcp",
+  "tools": [
+    {
+      "name": "list-audiences",
+      "description": "List all audiences in the Resend account.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get-email",
+      "description": "Retrieve metadata and delivery status of a sent email.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "send-email",
+      "description": "Send a transactional email via Resend.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "array", "items": { "type": "string" } },
+          "subject": { "type": "string" },
+          "text": { "type": "string" },
+          "html": { "type": "string" },
+          "cc": { "type": "array", "items": { "type": "string" } },
+          "bcc": { "type": "array", "items": { "type": "string" } },
+          "reply_to": { "type": "array", "items": { "type": "string" } },
+          "scheduled_at": { "type": "string" }
+        },
+        "required": ["from", "to", "subject"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "create-audience",
+      "description": "Create a new contact audience in Resend.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "remove-audience",
+      "description": "Delete a contact audience by ID in Resend.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    },
+    {
+      "name": "create-contact",
+      "description": "Add a contact to a Resend audience.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "audienceId": { "type": "string" },
+          "email": { "type": "string" },
+          "first_name": { "type": "string" },
+          "last_name": { "type": "string" },
+          "unsubscribed": { "type": "boolean" }
+        },
+        "required": ["audienceId", "email"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "remove-contact",
+      "description": "Remove a contact from a Resend audience.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "audienceId": { "type": "string" },
+          "contactId": { "type": "string" }
+        },
+        "required": ["audienceId", "contactId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    }
+  ]
+}

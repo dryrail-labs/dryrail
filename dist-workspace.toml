@@ -1,0 +1,27 @@
+[workspace]
+members = ["cargo:."]
+
+# Config for 'dist' (cargo-dist)
+[dist]
+cargo-dist-version = "0.30.0"
+ci = "github"
+installers = ["shell", "powershell", "homebrew"]
+tap = "dryrail-labs/homebrew-tap"
+formula = "dryrail"
+publish-jobs = ["homebrew"]
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-unknown-linux-gnu",
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+  "x86_64-pc-windows-msvc",
+]
+install-path = "~/.dryrail/bin"
+install-updater = false
+github-attestations = true
+allow-dirty = ["ci"]
+unix-archive = ".tar.gz"
+windows-archive = ".zip"
+homepage = "https://dryrail.com"
+repository = "https://github.com/dryrail-labs/dryrail"

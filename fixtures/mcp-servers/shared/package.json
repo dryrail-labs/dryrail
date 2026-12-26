@@ -1,0 +1,32 @@
+{
+  "name": "@branchwire/fixture-shared",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Shared SQLite, fault-injection, idempotency, and MCP Stateless HTTP harness for BranchWire test fixtures",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsdown",
+    "clean": "rm -rf dist .tsbuildinfo"
+  },
+  "dependencies": {
+    "@dryrail/manifest": "workspace:*",
+    "@hono/node-server": "2.1.9",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/hono": "2.0.2",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "hono": "4.13.19",
+    "zod": "4.6.7"
+  }
+}

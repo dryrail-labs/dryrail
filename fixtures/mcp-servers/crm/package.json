@@ -1,0 +1,29 @@
+{
+  "name": "@branchwire/fixture-crm",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Local SQLite-backed CRM MCP fixture server for BranchWire tests and demos",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsdown",
+    "start": "node dist/main.mjs",
+    "clean": "rm -rf dist .tsbuildinfo"
+  },
+  "dependencies": {
+    "@branchwire/fixture-shared": "workspace:*",
+    "@dryrail/manifest": "workspace:*",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  }
+}

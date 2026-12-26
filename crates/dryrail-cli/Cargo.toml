@@ -1,0 +1,32 @@
+[package]
+name = "dryrail-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "DryRail CLI and MCP Wrap sidecar proxy: intercepts stdio and HTTP MCP servers with wire-speed secret/PII redaction, policy enforcement, Gateway dry-run bridging, and non-blocking Agentic RUM / OTel telemetry."
+
+[[bin]]
+name = "dryrail"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+axum.workspace = true
+clap.workspace = true
+dryrail-core = { path = "../dryrail-core" }
+opentelemetry.workspace = true
+opentelemetry-otlp.workspace = true
+opentelemetry_sdk.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true

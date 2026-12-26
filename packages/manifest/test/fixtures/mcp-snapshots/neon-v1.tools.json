@@ -1,0 +1,198 @@
+{
+  "presetId": "neon-v1",
+  "source": "https://mcp.neon.tech/mcp (@neondatabase/mcp-server-neon)",
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List Neon projects accessible to the authenticated account.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "describe_project",
+      "description": "Retrieve metadata and branches for a Neon project.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "projectId": { "type": "string" } },
+        "required": ["projectId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "describe_branch",
+      "description": "Retrieve details for a Neon database branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" }
+        },
+        "required": ["projectId", "branchId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "list_branch_computes",
+      "description": "List compute endpoints attached to a Neon branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" }
+        },
+        "required": ["projectId", "branchId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get_connection_string",
+      "description": "Get a PostgreSQL connection URI for a Neon branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" },
+          "databaseName": { "type": "string" }
+        },
+        "required": ["projectId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get_database_tables",
+      "description": "List tables in a Neon branch database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" },
+          "databaseName": { "type": "string" }
+        },
+        "required": ["projectId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "describe_table_schema",
+      "description": "Describe columns and constraints for a Neon table.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" },
+          "databaseName": { "type": "string" },
+          "tableName": { "type": "string" }
+        },
+        "required": ["projectId", "tableName"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_branch",
+      "description": "Create an ephemeral copy-on-write Neon Postgres branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchName": { "type": "string" }
+        },
+        "required": ["projectId"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": "object",
+            "properties": { "id": { "type": "string" } },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "delete_branch",
+      "description": "Delete a Neon database branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" }
+        },
+        "required": ["projectId", "branchId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    },
+    {
+      "name": "run_sql",
+      "description": "Execute a SQL query or mutation against a Neon branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" },
+          "sql": { "type": "string" }
+        },
+        "required": ["projectId", "sql"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "run_sql_transaction",
+      "description": "Execute multiple SQL statements in a single Neon transaction.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "branchId": { "type": "string" },
+          "sqlStatements": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["projectId", "sqlStatements"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "prepare_database_migration",
+      "description": "Create a temporary branch to test a DDL migration.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "migrationSql": { "type": "string" },
+          "databaseName": { "type": "string" }
+        },
+        "required": ["projectId", "migrationSql"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "complete_database_migration",
+      "description": "Apply a prepared migration to the parent Neon branch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "migrationId": { "type": "string" }
+        },
+        "required": ["migrationId"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    }
+  ]
+}

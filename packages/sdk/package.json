@@ -1,0 +1,41 @@
+{
+  "name": "@dryrail/sdk",
+  "version": "0.3.0",
+  "description": "DryRail TypeScript client SDK for MCP agents and orchestration",
+  "license": "Apache-2.0",
+  "homepage": "https://dryrail.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dryrail-labs/dryrail.git",
+    "directory": "packages/sdk"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsdown",
+    "clean": "rm -rf dist .tsbuildinfo"
+  },
+  "dependencies": {
+    "@dryrail/manifest": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "4.10.3"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "presetId": "shopify-v1",
+  "source": "Shopify Storefront & UCP MCP (/api/ucp/mcp and /api/mcp)",
+  "tools": [
+    {
+      "name": "search_catalog",
+      "description": "Search the store product catalog via Shopify UCP.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object" },
+          "catalog": { "type": "object" }
+        },
+        "required": ["meta", "catalog"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "get_cart",
+      "description": "Retrieve an existing shopping cart by cart_id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object" },
+          "cart_id": { "type": "string" }
+        },
+        "required": ["meta", "cart_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "update_cart",
+      "description": "Create or update a Shopify cart with line items, discounts, and buyer identity.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object" },
+          "cart_id": { "type": "string" },
+          "add_items": { "type": "array" },
+          "update_items": { "type": "array" },
+          "remove_line_ids": { "type": "array" },
+          "buyer_identity": { "type": "object" },
+          "discount_codes": { "type": "array" },
+          "note": { "type": "string" }
+        },
+        "required": ["meta"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "search_shop_policies_and_faqs",
+      "description": "Search store shipping, return policies, and FAQs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "context": { "type": "string" }
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    }
+  ]
+}

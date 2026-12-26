@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Cache
+dist/
+build/
+coverage/
+.turbo/
+.demo-data/
+test-results/
+playwright-report/
+.vitepress/cache/
+.vitepress/dist/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# SQLite & Runtime Data
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local planning, audit & smoke test notes
+18NOV-*.md
+19NOV-*.md
+19-NOV-*.md
+20NOV-*.md
+
+# Local AI editor/assistant configuration (repository standard lives in AGENTS.md)
+.antigravityrules
+.agents/
+
+# Rust / Cargo build outputs
+/target/
+**/*.rs.bk

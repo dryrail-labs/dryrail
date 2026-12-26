@@ -1,0 +1,120 @@
+{
+  "presetId": "notion-v1",
+  "source": "@notionhq/notion-mcp-server",
+  "tools": [
+    {
+      "name": "API-post-search",
+      "description": "Search Notion pages and data sources shared with the integration.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "filter": { "type": "object" },
+          "sort": { "type": "object" },
+          "start_cursor": { "type": "string" },
+          "page_size": { "type": "integer" }
+        },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "API-retrieve-a-page",
+      "description": "Retrieve a Notion page by its page_id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "page_id": { "type": "string" } },
+        "required": ["page_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "archived": { "type": "boolean" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "API-query-data-source",
+      "description": "Query a Notion data source with filters and sorts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "data_source_id": { "type": "string" },
+          "filter": { "type": "object" },
+          "sorts": { "type": "array" },
+          "start_cursor": { "type": "string" },
+          "page_size": { "type": "integer" }
+        },
+        "required": ["data_source_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "API-get-block-children",
+      "description": "Retrieve child blocks of a Notion block or page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_id": { "type": "string" },
+          "start_cursor": { "type": "string" },
+          "page_size": { "type": "integer" }
+        },
+        "required": ["block_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "API-post-page",
+      "description": "Create a new page inside a Notion parent page or database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent": { "type": "object" },
+          "properties": { "type": "object" },
+          "children": { "type": "array" }
+        },
+        "required": ["parent", "properties"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "API-patch-page",
+      "description": "Update properties or archive/trash a Notion page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page_id": { "type": "string" },
+          "properties": { "type": "object" },
+          "archived": { "type": "boolean" },
+          "in_trash": { "type": "boolean" }
+        },
+        "required": ["page_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "API-patch-block-children",
+      "description": "Append child blocks to a Notion block or page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_id": { "type": "string" },
+          "children": { "type": "array" }
+        },
+        "required": ["block_id", "children"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    }
+  ]
+}

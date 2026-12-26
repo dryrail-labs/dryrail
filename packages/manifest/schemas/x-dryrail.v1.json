@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dryrail.com/schemas/x-dryrail.v1.json",
+  "title": "DryRail Tool Manifest v1",
+  "description": "Declarative x-dryrail v1 contract attached to MCP tool definitions for dry-run isolation, pre-flight validation, and Saga compensation.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "default": "v1",
+      "type": "string",
+      "const": "v1"
+    },
+    "effect": {
+      "type": "string",
+      "enum": ["read", "write_compensatable", "write_irreversible", "branch_native"]
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["insert", "update", "delete", "action"]
+    },
+    "entityType": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "idPointer": {
+      "type": "string"
+    },
+    "targetArgPointer": {
+      "type": "string"
+    },
+    "projection": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      },
+      "required": ["template"],
+      "additionalProperties": false
+    },
+    "preFlightRead": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "assert": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pointer": {
+                "type": "string"
+              },
+              "equals": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "in": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "gte": {
+                "type": "number"
+              },
+              "lte": {
+                "type": "number"
+              },
+              "exists": {
+                "type": "boolean"
+              }
+            },
+            "required": ["pointer"],
+            "additionalProperties": false
+          }
+        },
+        "capturePrevious": {
+          "type": "boolean"
+        }
+      },
+      "required": ["tool", "args", "assert"],
+      "additionalProperties": false
+    },
+    "compensateWith": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+    "mergeable": {
+      "default": false,
+      "type": "boolean"
+    },
+    "monetary": {
+      "type": "object",
+      "properties": {
+        "amountPointer": {
+          "type": "string"
+        },
+        "currencyPointer": {
+          "type": "string"
+        },
+        "defaultCurrency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "source": {
+          "default": "args",
+          "type": "string",
+          "enum": ["args", "result", "projection"]
+        },
+        "unitScale": {
+          "default": 1,
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": ["amountPointer", "source", "unitScale"],
+      "additionalProperties": false
+    },
+    "idempotency": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "const": "header"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["strategy", "name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "const": "arg"
+            },
+            "pointer": {
+              "type": "string"
+            }
+          },
+          "required": ["strategy", "pointer"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "const": "dedupe_read"
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "args": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "matchPointer": {
+              "type": "string"
+            }
+          },
+          "required": ["strategy", "tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "const": "none"
+            }
+          },
+          "required": ["strategy"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "listSemantics": {
+      "type": "object",
+      "properties": {
+        "entityType": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "itemsPointer": {
+          "type": "string"
+        },
+        "idPointer": {
+          "default": "/id",
+          "type": "string"
+        },
+        "filterArgs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["entityType", "itemsPointer", "idPointer"],
+      "additionalProperties": false
+    },
+    "readSemantics": {
+      "type": "object",
+      "properties": {
+        "entityType": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "targetArgPointer": {
+          "type": "string"
+        },
+        "itemPointer": {
+          "type": "string"
+        }
+      },
+      "required": ["entityType", "targetArgPointer"],
+      "additionalProperties": false
+    },
+    "branchNative": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["sqlite", "neon"]
+        },
+        "readonly": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": ["backend", "readonly"],
+      "additionalProperties": false
+    },
+    "reviewStatus": {
+      "type": "string",
+      "enum": ["auto_safe", "needs_human_review", "approved"]
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 512
+    }
+  },
+  "required": ["version", "effect", "mergeable"],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    }
+  }
+}

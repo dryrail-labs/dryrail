@@ -1,0 +1,278 @@
+{
+  "presetId": "stripe-v1",
+  "source": "@stripe/agent-toolkit / https://mcp.stripe.com",
+  "tools": [
+    {
+      "name": "retrieve_balance",
+      "description": "Retrieve the available and pending balance for the Stripe account.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "integer" },
+          "starting_after": { "type": "string" },
+          "ending_before": { "type": "string" },
+          "email": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "metadata": { "type": "object" }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string" },
+          "name": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "list_products",
+      "description": "List products in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "list_prices",
+      "description": "List prices in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "product": { "type": "string" }, "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_price",
+      "description": "Create a new price for a product in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "product": { "type": "string" },
+          "unit_amount": { "type": "integer" },
+          "currency": { "type": "string" }
+        },
+        "required": ["product", "unit_amount", "currency"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "unit_amount": { "type": "integer" },
+          "currency": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "list_payment_intents",
+      "description": "List payment intents in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "customer": { "type": "string" }, "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_payment_link",
+      "description": "Create a Stripe payment link for a price.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "price": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "after_completion": { "type": "object" }
+        },
+        "required": ["price", "quantity"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "url": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "customer": { "type": "string" }, "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a draft invoice for a Stripe customer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "customer": { "type": "string" },
+          "days_until_due": { "type": "integer" },
+          "auto_advance": { "type": "boolean" },
+          "metadata": { "type": "object" }
+        },
+        "required": ["customer"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "customer": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "create_invoice_item",
+      "description": "Create an invoice item attached to an invoice.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "customer": { "type": "string" },
+          "price": { "type": "string" },
+          "invoice": { "type": "string" }
+        },
+        "required": ["customer", "price", "invoice"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "finalize_invoice",
+      "description": "Finalize a draft Stripe invoice.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "invoice_id": { "type": "string" },
+          "auto_advance": { "type": "boolean" }
+        },
+        "required": ["invoice_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "customer": { "type": "string" }, "limit": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false }
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel an active Stripe subscription.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "subscription_id": { "type": "string" },
+          "invoice_now": { "type": "boolean" },
+          "prorate": { "type": "boolean" }
+        },
+        "required": ["subscription_id"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    },
+    {
+      "name": "create_refund",
+      "description": "Issue a refund against a Stripe charge or payment intent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "charge": { "type": "string" },
+          "payment_intent": { "type": "string" },
+          "amount": { "type": "integer" },
+          "reason": { "type": "string" },
+          "metadata": { "type": "object" }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "amount": { "type": "integer" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": true }
+    },
+    {
+      "name": "create_coupon",
+      "description": "Create a discount coupon in Stripe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "duration": { "type": "string" },
+          "percent_off": { "type": "number" },
+          "amount_off": { "type": "integer" },
+          "currency": { "type": "string" },
+          "duration_in_months": { "type": "integer" }
+        },
+        "required": ["duration"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "additionalProperties": true
+      },
+      "annotations": { "readOnlyHint": false }
+    }
+  ]
+}
